@@ -301,6 +301,29 @@ def test_fixup_by_id(repo: Repository) -> None:
     assert file2 == b"second file\nextra line\n"
 
 
+def test_fixup_prefers_exact_summary(repo: Repository) -> None:
+    bash(
+        """
+        git commit --allow-empty -m 'old'
+        git commit --allow-empty -m 'add tests for the parser'
+        git commit --allow-empty -m 'add tests'
+        git commit --allow-empty --fixup=HEAD
+        git commit --allow-empty -m 'fixup! add tests for'
+        """
+    )
+
+    old = repo.get_commit("HEAD~4")
+    tip = repo.get_commit("HEAD")
+
+    todos = build_todos(commit_range(old, tip), index=None)
+    assert [step.commit.summary() for step in autosquash_todos(todos)] == [
+        "add tests for the parser",
+        "fixup! add tests for",
+        "add tests",
+        "fixup! add tests",
+    ]
+
+
 def test_fixup_order(repo: Repository) -> None:
     bash(
         """

@@ -118,10 +118,12 @@ def add_autosquash_step(step: Step, picks: List[List[Step]]) -> None:
             assert summary.startswith("squash!")
             new_step = Step(StepKind.SQUASH, step.commit)
 
-        for seq in picks:
-            if seq[0].commit.summary().startswith(needle):
-                seq.append(new_step)
-                return
+        matches = [seq for seq in picks if seq[0].commit.summary().startswith(needle)]
+        if matches:
+            # Like git, prefer an exact match over an earlier partial one.
+            best = min(matches, key=lambda seq: seq[0].commit.summary() != needle)
+            best.append(new_step)
+            return
 
         try:
             target = step.commit.repo.get_commit(needle)
